@@ -1,28 +1,32 @@
 # Oracle and backend
 
-Reserved for the Go API, oracle, and chain adapters. The backend and oracle
-share this directory and the Go module at the repository root. A separate
-backend service is not required for the proof of concept.
+The Go backend API, oracle service, chain adapters, verification engine, and
+benchmark runners live under `oracle/` and share the repository root `go.mod`.
 
-The API uses the standard library `net/http` router. Planned packages:
+The HTTP API uses the standard library `net/http` router (`cmd/oracle/`).
 
 | Path | Responsibility |
 | --- | --- |
-| `cmd/oracle/` | Service entry point |
-| `internal/api/` | Handlers, middleware, and error responses |
-| `internal/chain/` | `writeRecord` and `readRecord` interface and the Ethereum adapter |
-| `internal/store/` | SQLite index and RustFS access |
-| `internal/verify/` | Hashing and verification statuses |
+| `cmd/oracle/` | HTTP API server, index reconciliation, and verification listener entry point |
+| `cmd/baseline/` | Three-hash baseline CLI for RQ1 comparisons |
+| `cmd/verify-storage/` | Health check CLI for Verdaccio and RustFS |
+| `internal/api/` | Ingestion/verification handlers, OIDC middleware, and smoke tests |
+| `internal/chain/` | Chain adapter interface, Ethereum + recovery + badge clients, IOTA HTTP client, RPC failover, and nonce manager |
+| `internal/listener/` | On-chain `VerificationRequested` listener, fulfillment worker, and badge minter |
+| `internal/store/` | SQLite attestation/chain index, RustFS S3 client, and optional Kubo IPFS SBOM backup |
+| `internal/verify/` | SHA-256 hashing, GitHub OIDC token validation, Grype DB freshness, and verification statuses |
+| `internal/benchmark/` | RQ1 integrity matrix and RQ2 Sepolia vs. IOTA testnet runners |
 
-The oracle will validate submissions, fetch artifacts from Verdaccio, hash the
-original bytes, store SBOMs and scans in RustFS, and maintain a rebuildable
-SQLite index. Chain adapters will support Ethereum and IOTA, with network
-selection per request. The Ethereum adapter uses the generated bindings in
-`smart-contract/registry`. The IOTA adapter is planned as a small TypeScript
-service because the notarization library has no Go version. The verification API
-will retrieve files and compare their hashes against the selected on-chain record.
+The oracle authenticates CI submissions via GitHub Actions OIDC, fetches
+packages from Verdaccio, hashes the original bytes of the package, SBOM, and
+scan report, stores the SBOM and scan in RustFS (with optional IPFS SBOM backup),
+maintains a rebuildable SQLite index, and writes attestations to Ethereum
+(`smart-contract/registry`) or IOTA Rebased (via the local TypeScript service in
+`smart-contract/iota/`).
 
-See the [project overview](../README.md) for the system architecture.
+Configure environment variables from [`.env.example`](.env.example) and run
+from the repository root with `go run ./oracle/cmd/oracle` (or `go test ./oracle/...`
+for unit tests). See the [project overview](../README.md) for the full stack.
 
 ## GitHub Actions OIDC
 
