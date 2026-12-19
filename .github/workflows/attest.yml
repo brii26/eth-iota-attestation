@@ -36,6 +36,7 @@ jobs:
         with:
           syft-version: v1.57.2
       - uses: anchore/scan-action/download-grype@27805bf3b4e84b4a5c980df22ed233c00390a439
+        id: grype
         with:
           grype-version: v0.122.1
       - name: Build and publish example package
@@ -54,6 +55,9 @@ jobs:
           npm publish "$RUNNER_TEMP/$archive" --registry "$VERDACCIO_URL" --userconfig "$npmrc" --tag ci --ignore-scripts
           printf 'ATTESTATION_ARCHIVE=%s\n' "$RUNNER_TEMP/$archive" >> "$GITHUB_ENV"
       - name: Build SBOM and scan
+        env:
+          # download-grype returns the binary path without adding it to PATH
+          GRYPE: ${{ steps.grype.outputs.cmd }}
         run: |
           set -euo pipefail
           scan_input="$(mktemp -d "$RUNNER_TEMP/scan-input.XXXXXX")"
@@ -62,6 +66,6 @@ jobs:
           version="$(jq -er .version "$scan_input/package/package.json")"
           syft "dir:$scan_input/package" --select-catalogers "+javascript-package-cataloger" \
             --source-name "$app" --source-version "$version" -o "cyclonedx-json=$RUNNER_TEMP/sbom.json"
-          grype "sbom:$RUNNER_TEMP/sbom.json" -o json > "$RUNNER_TEMP/scan.json"
+          "$GRYPE" "sbom:$RUNNER_TEMP/sbom.json" -o json > "$RUNNER_TEMP/scan.json"
       - name: Submit attestation
         run: node scripts/submit-attestation.mjs examples/attestation-demo/package.json "$ATTESTATION_ARCHIVE" "$RUNNER_TEMP/sbom.json" "$RUNNER_TEMP/scan.json"
