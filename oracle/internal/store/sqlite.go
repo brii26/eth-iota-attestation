@@ -40,15 +40,16 @@ func NewSQLiteIndex(dbPath string) (*SQLiteIndex, error) {
 		dbPath = "attestations.sqlite"
 	}
 
-	db, err := sql.Open("sqlite", dbPath)
+	// busy_timeout applies per connection, so pass both pragmas in the DSN:
+	// the driver runs them on every pooled connection. Otherwise concurrent
+	// writers on other connections fail at once with SQLITE_BUSY.
+	db, err := sql.Open("sqlite", dbPath+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)")
 	if err != nil {
 		return nil, fmt.Errorf("open sqlite db: %w", err)
 	}
-
-	// Enable WAL mode for high concurrency
-	if _, err := db.Exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;"); err != nil {
+	if err := db.Ping(); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("set sqlite pragmas: %w", err)
+		return nil, fmt.Errorf("open sqlite db: %w", err)
 	}
 
 	schema := `

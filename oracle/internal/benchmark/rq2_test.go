@@ -331,7 +331,11 @@ func submitRQ2(parent context.Context, server http.Handler, network chain.Adapte
 		if err == nil {
 			break
 		}
-		if !errors.Is(err, chain.ErrRecordUnavailable) || readDeadline.Err() != nil {
+		// A load-balanced RPC can answer from a node that has not seen the
+		// inclusion block yet, so a missing record is retried like an
+		// unavailable one until the read deadline.
+		retry := errors.Is(err, chain.ErrRecordUnavailable) || errors.Is(err, chain.ErrRecordNotFound)
+		if !retry || readDeadline.Err() != nil {
 			return fail(err)
 		}
 		if err := pause(readDeadline, time.Second); err != nil {
