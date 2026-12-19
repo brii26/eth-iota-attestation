@@ -20,13 +20,60 @@ go run ./smart-contract/cmd/deploy-sepolia
 Set `ETHEREUM_SEPOLIA_CONTRACT_ADDRESS` to the resulting contract address.
 Configure `ETHEREUM_SEPOLIA_BACKUP_RPC_URL` for oracle failover. Keep the
 public deployment JSON together with the Git commit and the Solidity version
-used to build the bindings. Record the issued deployment address here after
-the testnet run.
+used to build the bindings. The current deployment is recorded below.
 
 Budget the oracle balance using the measured gas per write, the number of
 planned writes, and the expected fee cap. Include deployment and authorization
 in the separate admin balance. The deployment output includes the smoke write
 gas used so the team can refine the estimate before running the benchmark.
+
+### Current Sepolia deployment
+
+Deployed on 2026-12-19 from commit `f826116888414baee2bc2eebf78b68adb73f3ce0`.
+Use the registry address for `ETHEREUM_SEPOLIA_CONTRACT_ADDRESS` in the oracle
+environment and `VITE_SEPOLIA_REGISTRY` in the frontend.
+
+| Item | Value |
+| --- | --- |
+| Registry | `0xb812fB22fE88C43D7552701efa027Ff0fE82BA9b` |
+| Chain ID | 11155111 |
+| Administrator | `0xCeBF2b563d638bE973D42B1beBaA94874c299A06` |
+| Oracle | `0x9A2a7d41813fB5d88B940587699290628677d8Cb` |
+| Compiler | Solidity 0.8.28, EVM `cancun`, optimizer enabled with 200 runs |
+| Bytecode | `Bin` in `smart-contract/registry/registry.go` at the commit above |
+
+| Step | Transaction | Block | Gas used |
+| --- | --- | ---: | ---: |
+| Deploy registry | `0x77401d664e7cacf9458b1cb54b3ee3219644db34b6bb036a3331f14c3e83aaf0` | 12368940 | 10,996,755 |
+| Authorize oracle | `0x0010908d26750c7e98694d029f6b50e711abefc0c737f7f367e531e859633bf1` | 12368941 | 127,757 |
+| Smoke `addRecord` | `0x1317c7599ad1e1f188b15a0a4d6d2782a3282634a071f1de528aa174fadd8dc3` | 12368942 | 1,681,049 |
+
+The smoke record uses app `sepolia-smoke`, version `1.0.0`, and scan ID
+`sepolia-smoke-` followed by the deployment transaction hash. Its block
+finalized and the command read the record back unchanged. All three
+transactions paid an effective gas price of 23 wei.
+
+The registry was deployed from the committed binding. Its executable code
+matches a fresh Hardhat build of the same source, but the trailing compiler
+metadata hash differs. Compare bytecode or verify the source against the
+binding at the deployment commit, not a rebuilt artifact.
+
+### Sepolia oracle budget
+
+On Sepolia, `addRecord` used 1,681,049 gas, more than the 1,356,091 measured
+on the simulated ledger in the [gas report](gas-and-security.md). One RQ2 run
+with the documented configuration (bursts 1, 4 and 8, two repetitions, three
+size classes) submits 78 writes per network, about 131.1 million gas.
+
+| Gas price | Oracle cost per RQ2 run |
+| --- | ---: |
+| 23 wei, observed at deployment | about 0.000000003 SepETH |
+| 1 gwei | about 0.131 SepETH |
+| 10 gwei | about 1.311 SepETH |
+
+After deployment the oracle held 1.5275 SepETH and the administrator held
+1.35 SepETH. That covers about eleven runs at 1 gwei. Check the gas price
+before each run and scale the bursts if fees rise.
 
 ## IOTA testnet
 
