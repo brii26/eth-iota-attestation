@@ -81,6 +81,44 @@ Use a funded oracle account with the settings in the [IOTA guide](spike-iota.md)
 Budget for both computation and storage. Record the notarization package ID,
 checkpoint, and delete-lock configuration with the benchmark results.
 
+### Current IOTA testnet configuration
+
+Recorded on 2026-12-19. Use the signer address for `IOTA_TRUSTED_SIGNERS` in
+the oracle environment.
+
+| Item | Value |
+| --- | --- |
+| RPC | `https://api.testnet.iota.cafe` |
+| Oracle signer | `0xe8867744b50ab44b69373b7b8dfe1cb320c187eba202fedb642eaa64934cbd78` |
+| Notarization package | `0x00412bd469b7f980227c6c574090348239852e43aa07818b315854fdd8a2d25f`, resolved automatically on testnet |
+| SDK | `@iota/notarization` 0.1.15, `@iota/iota-sdk` 1.17.0 |
+| Delete lock | `IOTA_DELETE_LOCK_SECONDS=31536000` (one year) |
+| Reference gas price | 1,000 nanos |
+
+The first notarization written through the oracle is object
+`0x4ef96ae51d5055d2dc7d25ae8af8dd0fef666f249b856be265eb032d4038c843`,
+created by transaction `GSyKyZyd8PAaPgr2ha6uqRsBZGGwCNDXGffZVCUCQLbs` at
+checkpoint 305850362.
+
+### IOTA oracle budget
+
+One notarization written by the oracle cost:
+
+| Component | IOTA |
+| --- | ---: |
+| Computation | 0.0010000 |
+| Storage | 0.0064448 |
+| Storage rebate | -0.0009804 |
+| Net cost per write | 0.0064644 |
+
+One RQ2 run with the documented configuration submits 78 writes per network,
+about 0.504 IOTA. The RQ1 integrity matrix with ten fixtures spent 0.3498
+IOTA. After both, the oracle held 9.6437 IOTA, which covers about nineteen
+RQ2 runs. The storage deposit of each notarization stays locked until the
+object is destroyed after its delete lock expires, so budget storage as spent
+for the duration of the benchmark. Request more tokens from the testnet
+faucet if the balance falls below the planned runs.
+
 
 ## Pipeline access over Tailscale
 
