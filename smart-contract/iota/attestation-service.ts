@@ -68,6 +68,8 @@ async function body(req: IncomingMessage): Promise<unknown> {
 const network = process.env.IOTA_NETWORK ?? "testnet";
 if (network !== "testnet" && network !== "localnet") throw new Error("IOTA_NETWORK must be testnet or localnet");
 const port = Number(process.env.IOTA_SERVICE_PORT ?? "8091");
+// Loopback unless a container sets 0.0.0.0; every request still needs the token.
+const host = process.env.IOTA_SERVICE_HOST ?? "127.0.0.1";
 const lockSeconds = Number(process.env.IOTA_DELETE_LOCK_SECONDS ?? "31536000");
 if (!Number.isSafeInteger(lockSeconds) || lockSeconds < 60 || lockSeconds > 315360000) {
   throw new Error("IOTA_DELETE_LOCK_SECONDS must be between 60 and 315360000");
@@ -264,4 +266,4 @@ createServer(async (req, res) => {
       reply(res, 502, { error: "IOTA RPC failed" });
     }
   }
-}).listen(port, "127.0.0.1", () => console.log(`IOTA ${network} service listening on 127.0.0.1:${port}`));
+}).listen(port, host, () => console.log(`IOTA ${network} service listening on ${host}:${port}`));

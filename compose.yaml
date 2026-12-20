@@ -63,6 +63,27 @@ services:
     volumes:
       - kubo-data:/data/ipfs
 
+  # Optional IOTA testnet notarization service (profile "iota"), reachable only
+  # on the Compose network. Its signing key and RPC settings come from
+  # smart-contract/iota/.env, the shared token from the root .env.
+  iota:
+    build:
+      context: .
+      dockerfile: docker/iota/Dockerfile
+    profiles: [iota]
+    env_file:
+      - path: smart-contract/iota/.env
+        required: false
+    environment:
+      IOTA_SERVICE_TOKEN: ${IOTA_SERVICE_TOKEN:-}
+    healthcheck:
+      # Unauthenticated requests are refused with 401 once the service is up.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8091/network').then(r => process.exit(r.status === 401 ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
   deploy:
     image: eth-iota-attestation-oracle:development
     build: &oracle-build
@@ -90,6 +111,9 @@ services:
         condition: service_healthy
       verdaccio:
         condition: service_healthy
+      iota:
+        condition: service_healthy
+        required: false
     environment:
       ETHEREUM_PRIVATE_RPC_URL: http://geth:8545
       ETHEREUM_PRIVATE_BADGE_CONTRACT_ADDRESS: ${ETHEREUM_PRIVATE_BADGE_CONTRACT_ADDRESS:-}
@@ -97,6 +121,12 @@ services:
       ETHEREUM_SEPOLIA_RPC_URL: ${ETHEREUM_SEPOLIA_RPC_URL:-}
       ETHEREUM_SEPOLIA_BACKUP_RPC_URL: ${ETHEREUM_SEPOLIA_BACKUP_RPC_URL:-}
       ETHEREUM_SEPOLIA_CONTRACT_ADDRESS: ${ETHEREUM_SEPOLIA_CONTRACT_ADDRESS:-}
+      # Optional: IOTA testnet with the "iota" profile (IOTA_SERVICE_URL=http://iota:8091).
+      # When the URL is set, the oracle stops at startup if the service is unreachable.
+      IOTA_SERVICE_URL: ${IOTA_SERVICE_URL:-}
+      IOTA_SERVICE_TOKEN: ${IOTA_SERVICE_TOKEN:-}
+      IOTA_TRUSTED_SIGNERS: ${IOTA_TRUSTED_SIGNERS:-}
+      IOTA_RECONCILE_TIMEOUT: ${IOTA_RECONCILE_TIMEOUT:-}
       RUSTFS_ENDPOINT: http://rustfs:9000
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsdevpassword123}
@@ -117,6 +147,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+      # Allow the first IOTA reconciliation to finish before health counts.
+      start_period: ${IOTA_RECONCILE_TIMEOUT:-0s}
 
   frontend:
     build:

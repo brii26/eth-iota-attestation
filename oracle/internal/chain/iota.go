@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"math/big"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -60,11 +61,39 @@ func (e *iotaServiceError) Error() string {
 	return fmt.Sprintf("IOTA service returned HTTP %d", e.Status)
 }
 
-func NewIOTAAdapter(ctx context.Context, endpoint, token string, trustedSigners []string, index *store.SQLiteIndex) (*IOTAAdapter, error) {
+var errIOTAServiceURL = errors.New("IOTA service URL must be http:// on a loopback or private network address")
+
+// checkIOTAServiceURL accepts the notarization service on this host or on a
+// private network such as a Compose network. The token is sent over plain
+// HTTP, so a public address is refused.
+func checkIOTAServiceURL(ctx context.Context, endpoint string) error {
 	endpointURL, err := url.Parse(endpoint)
-	if err != nil || endpointURL.Scheme != "http" || endpointURL.Hostname() != "127.0.0.1" ||
+	if err != nil || endpointURL.Scheme != "http" || endpointURL.Hostname() == "" ||
 		endpointURL.User != nil || endpointURL.RawQuery != "" || endpointURL.Path != "" || endpointURL.Fragment != "" {
-		return nil, errors.New("IOTA service URL must be an http://127.0.0.1 endpoint")
+		return errIOTAServiceURL
+	}
+	addresses := []net.IP{net.ParseIP(endpointURL.Hostname())}
+	if addresses[0] == nil {
+		resolved, err := net.DefaultResolver.LookupIPAddr(ctx, endpointURL.Hostname())
+		if err != nil || len(resolved) == 0 {
+			return errIOTAServiceURL
+		}
+		addresses = addresses[:0]
+		for _, address := range resolved {
+			addresses = append(addresses, address.IP)
+		}
+	}
+	for _, ip := range addresses {
+		if !ip.IsLoopback() && !ip.IsPrivate() {
+			return errIOTAServiceURL
+		}
+	}
+	return nil
+}
+
+func NewIOTAAdapter(ctx context.Context, endpoint, token string, trustedSigners []string, index *store.SQLiteIndex) (*IOTAAdapter, error) {
+	if err := checkIOTAServiceURL(ctx, endpoint); err != nil {
+		return nil, err
 	}
 	if len(token) < 32 || index == nil {
 		return nil, errors.New("IOTA requires an index and a service token of at least 32 bytes")
@@ -310,6 +339,15 @@ func (a *IOTAAdapter) reconcileOwner(ctx context.Context, owner string) error {
 			return err
 		}
 		for _, id := range page.IDs {
+			// Only missing entries need recovering; reading every object again
+			// makes startup grow with the signer's history.
+			indexed, err := a.index.IOTARecordIndexed(ctx, a.name, id)
+			if err != nil {
+				return err
+			}
+			if indexed {
+				continue
+			}
 			record, err := a.read(ctx, id)
 			if errors.Is(err, ErrRecordUnavailable) {
 				continue

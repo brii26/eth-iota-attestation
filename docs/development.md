@@ -134,6 +134,32 @@ registry with the registry administrator, and fund it with Sepolia ETH for
 writes and verification fulfilments. The current deployment is in
 [deployments](deployments.md).
 
+## Optional IOTA testnet in Compose
+
+The `iota` profile runs the notarization service from `smart-contract/iota`
+as a container reachable only on the Compose network. It reads the signing
+key and RPC settings from `smart-contract/iota/.env` (see the
+[IOTA guide](spike-iota.md)). Enable it in the repository root `.env`:
+
+```sh
+COMPOSE_PROFILES=iota
+IOTA_SERVICE_URL=http://iota:8091
+IOTA_SERVICE_TOKEN=...        # the same value as in smart-contract/iota/.env
+IOTA_TRUSTED_SIGNERS=0x...    # the IOTA account that signs notarizations
+```
+
+The oracle waits for the service and registers `iota-testnet` next to the
+Ethereum networks; the dashboard lists it automatically. IOTA records are
+verified through the oracle, so the wallet panel stays Ethereum-only. A
+pipeline targets IOTA when its repository variable `ATTESTATION_NETWORK` is
+`iota-testnet`.
+
+At startup the oracle reconciles its index with every notarization the
+trusted signers own and stops if that does not finish in time. Later startups
+read only notarizations missing from the index. For a new index and a signer
+with a long history, set `IOTA_RECONCILE_TIMEOUT` (for example `10m`, default
+2 minutes); the oracle healthcheck uses it as its start period.
+
 ## Integration test suite
 
 `scripts/integration-test.sh` runs `oracle/internal/integration` against the
