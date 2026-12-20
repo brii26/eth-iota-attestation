@@ -93,6 +93,10 @@ services:
     environment:
       ETHEREUM_PRIVATE_RPC_URL: http://geth:8545
       ETHEREUM_PRIVATE_BADGE_CONTRACT_ADDRESS: ${ETHEREUM_PRIVATE_BADGE_CONTRACT_ADDRESS:-}
+      # Optional: Sepolia uses the same oracle key, which must be authorized on the Sepolia registry.
+      ETHEREUM_SEPOLIA_RPC_URL: ${ETHEREUM_SEPOLIA_RPC_URL:-}
+      ETHEREUM_SEPOLIA_BACKUP_RPC_URL: ${ETHEREUM_SEPOLIA_BACKUP_RPC_URL:-}
+      ETHEREUM_SEPOLIA_CONTRACT_ADDRESS: ${ETHEREUM_SEPOLIA_CONTRACT_ADDRESS:-}
       RUSTFS_ENDPOINT: http://rustfs:9000
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsdevpassword123}
@@ -121,6 +125,8 @@ services:
       args:
         VITE_PRIVATE_BADGE_CONTRACT_ADDRESS: ${ETHEREUM_PRIVATE_BADGE_CONTRACT_ADDRESS:-}
         VITE_PRIVATE_RPC_URL: http://127.0.0.1:${GETH_HOST_PORT:-8545}
+        VITE_SEPOLIA_REGISTRY: ${ETHEREUM_SEPOLIA_CONTRACT_ADDRESS:-}
+        VITE_SEPOLIA_RPC_URL: ${ETHEREUM_SEPOLIA_RPC_URL:-}
     depends_on:
       oracle:
         condition: service_healthy

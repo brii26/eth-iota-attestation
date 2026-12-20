@@ -53,6 +53,14 @@ The smoke record uses app `sepolia-smoke`, version `1.0.0`, and scan ID
 finalized and the command read the record back unchanged. All three
 transactions paid an effective gas price of 23 wei.
 
+On 2026-12-20 the administrator also authorized the private devnet's oracle
+`0x8ACc371288c872816f48B665D183dA8Ed2E5422C` (transaction
+`0x5e6a6b81f158e1b05048be01176dc0d6f3df85c2ba5c106dd32bd7daa8224914`, block
+12375012), so the Compose oracle can serve Sepolia with its development key.
+It was funded with 0.05 SepETH in transaction
+`0x94f940ec502f05d389ab7af9b2d564f7d9cd0aa31bd13776edf36a79be0852f9`. A
+transfer that creates an account used 204,600 gas on Sepolia, not 21,000.
+
 The registry was deployed from the committed binding. Its executable code
 matches a fresh Hardhat build of the same source, but the trailing compiler
 metadata hash differs. Compare bytecode or verify the source against the
