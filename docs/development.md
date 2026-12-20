@@ -39,6 +39,21 @@ oracle or dashboard uses the registry. An unclean shutdown can rewind the
 head and make the saved deployment unavailable. Keep the old Geth volume
 and its deployment receipt together when investigating a rollback.
 
+A rollback also leaves the oracle's index ahead of the chain. The index
+remembers the highest nonce the oracle has used, and the oracle never reuses
+a nonce, so its next transactions wait behind a nonce gap and stay
+`pending`. If the saved deployment still verifies but new submissions stay
+pending, reset the chain, the deployment record and the index together. The
+key volumes are kept, so the registry gets the same address again:
+
+```sh
+docker compose down
+docker volume rm eth-iota-attestation_geth-data eth-iota-attestation_deployment eth-iota-attestation_oracle-index
+docker compose up -d --build --wait
+```
+
+Redeploy the badge contract afterwards if you use one.
+
 For a new disposable devnet, the hash-based archive mode stores every state
 trie. Select it before creating the volume, and use a separate Compose project
 to keep the existing devnet intact. This command starts an isolated Geth and
@@ -118,6 +133,40 @@ key from the `oracle-key` volume. Authorize that address on the Sepolia
 registry with the registry administrator, and fund it with Sepolia ETH for
 writes and verification fulfilments. The current deployment is in
 [deployments](deployments.md).
+
+## Integration test suite
+
+`scripts/integration-test.sh` runs `oracle/internal/integration` against the
+running Compose stack. It needs an authenticated `gh` with access to the
+repository whose attestation workflow the oracle allowlist trusts, and that
+workflow configured to reach this host (see the pipeline section of
+[deployments](deployments.md)).
+
+```sh
+STACK_PIPELINE_REPO=owner/repository scripts/integration-test.sh report.json
+```
+
+The script reads the ports, RustFS credentials and Sepolia settings from
+`.env`, and the registry address and devnet administrator key from the
+Compose volumes. It covers:
+
+- **Pipeline:** a workflow run records one included attestation; submissions
+  without a valid GitHub token are refused and not recorded.
+- **Verifier:** `VALID`, `SBOM_MISMATCH`, `SCAN_MISMATCH`,
+  `ARTIFACT_MISMATCH`, `FILE_UNAVAILABLE`, `RECORD_NOT_FOUND` and
+  `UNTRUSTED_SIGNER`, the release history, and, with Sepolia configured,
+  verification on Sepolia.
+- **Failures:** a transaction from a revoked oracle, verification while Geth,
+  Verdaccio or RustFS is stopped, a submission while RustFS is stopped, and an
+  oracle restart while a Sepolia write is pending. Each check confirms that
+  no duplicate record and no false status result.
+
+The suite changes the stack while it runs and restores it afterwards. It
+dispatches the workflow four times, modifies and restores stored files and a
+published package, revokes and re-authorizes the oracle, stops and starts
+services, and sets the repository variable `ATTESTATION_NETWORK` during the
+Sepolia scenario. The JSON report lists every scenario with its expected and
+observed outcome. A normal `go test ./...` skips the suite.
 
 ## Contract tooling
 
