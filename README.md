@@ -165,7 +165,13 @@ To enable IOTA, run the TypeScript service in `smart-contract/iota/` (`npm ci &&
 
 ## Demo video
 
-A walkthrough and live demonstration video covering the attestation flow, tamper detection, MetaMask admin/user actions, and Ethereum vs. IOTA comparison will be linked here once the final verification and recording (issue #30) are completed.
+[Watch the presentation and demo video](https://itbdsti.sharepoint.com/:v:/r/sites/IF4035BlockchainSem120262027/_layouts/15/stream.aspx?id=%2Fsites%2FIF4035BlockchainSem120262027%2FShared%20Documents%2FGeneral%2FG%2D02%2FVideo%2Fvideo%2Dfinal%2Dkelompok2%2Emp4&share=cQps9uFKUEkHQoLV%5FGvS2ixGEgUBv5vc2Hl40Yxdoh1OZT%5Fkww) (24:46, hosted on the IF4035 Microsoft Teams site, ITB account required).
+
+| Time | Part |
+| --- | --- |
+| 0:03 | Problem analysis and system design (Frederiko Eldad Mugiyono) |
+| 10:23 | Implementation decisions and RQ1/RQ2 evaluation (Brian Ricardo Tamin) |
+| 18:08 | Demo: attestation, verification, MetaMask roles, and on-chain logs (Nathan Jovial Hartono) |
 
 ## License
 
