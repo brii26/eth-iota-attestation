@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log"
 	"math/big"
 	"strings"
 	"time"
@@ -167,7 +168,8 @@ func (e *Engine) Verify(ctx context.Context, adapter chain.Adapter, req model.Ve
 	// 4. Verify signer authorization on chain
 	signerTrusted, err := adapter.IsSignerAuthorized(ctx, chainRec.Signer)
 	if err != nil {
-		// ponytail: assume untrusted if check fails
+		// Fail closed: a signer that cannot be checked is not trusted.
+		log.Printf("signer check for %s on %s failed: %v", chainRec.Signer, adapter.Name(), err)
 		signerTrusted = false
 	}
 	checks.SignerTrusted = signerTrusted

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -31,14 +32,19 @@ type Config struct {
 	ArtifactFetcher   verify.ArtifactFetcher
 	MaxGrypeDBAge     time.Duration
 	AuthorizePipeline func(context.Context, string, string) bool
+	// RateLimitPerMinute limits requests from one client address. Zero
+	// disables the limit.
+	RateLimitPerMinute int
+	RateLimitBurst     int
 }
 
 // Server handles HTTP requests for the oracle.
 type Server struct {
-	cfg    Config
-	mux    *http.ServeMux
-	router http.Handler
-	engine *verify.Engine
+	cfg     Config
+	mux     *http.ServeMux
+	router  http.Handler
+	engine  *verify.Engine
+	limiter *rateLimiter
 }
 
 // NewServer sets up routes and returns an initialized Server.
@@ -70,12 +76,22 @@ func NewServer(cfg Config) *Server {
 		mux:    http.NewServeMux(),
 		engine: engine,
 	}
+	if cfg.RateLimitPerMinute > 0 {
+		s.limiter = newRateLimiter(cfg.RateLimitPerMinute, cfg.RateLimitBurst)
+	}
 	s.routes()
 	return s
 }
 
 // ServeHTTP implements http.Handler.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.limiter != nil {
+		if ok, wait := s.limiter.allow(clientAddress(r)); !ok {
+			w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+			writeJSONError(w, http.StatusTooManyRequests, model.ErrCodeRateLimited, "too many requests")
+			return
+		}
+	}
 	s.mux.ServeHTTP(w, r)
 }
 

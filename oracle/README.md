@@ -28,6 +28,15 @@ Configure environment variables from [`.env.example`](.env.example) and run
 from the repository root with `go run ./oracle/cmd/oracle` (or `go test ./oracle/...`
 for unit tests). See the [project overview](../README.md) for the full stack.
 
+## Rate limiting
+
+Every API request takes a token from a bucket kept per client address. Set
+`ORACLE_RATE_LIMIT_PER_MINUTE` (default 600) and `ORACLE_RATE_LIMIT_BURST`
+(default 60). A request over the limit gets HTTP 429 with
+`ERR_RATE_LIMITED` and a `Retry-After` header. Set the rate to 0 to disable
+the limit. The limiter uses the connection address and ignores
+`X-Forwarded-For`, so clients behind one proxy share a bucket.
+
 ## GitHub Actions OIDC
 
 Submissions require a GitHub Actions ID token. Set `OIDC_AUDIENCE` to an
