@@ -63,11 +63,19 @@ func NewS3Store(ctx context.Context, cfg S3Config) (*S3Store, error) {
 
 	for _, bucket := range []string{BucketSBOMs, BucketScans} {
 		exists, err := client.BucketExists(ctx, bucket)
-		if err != nil || !exists {
-			if err := client.MakeBucket(ctx, bucket, minio.MakeBucketOptions{Region: cfg.Region}); err != nil {
-				// ponytail: log/return error if creation fails; RustFS might have existing bucket
-				return nil, fmt.Errorf("ensure bucket %s exists: %w", bucket, err)
+		if err != nil {
+			return nil, fmt.Errorf("check bucket %s: %w", bucket, err)
+		}
+		if exists {
+			continue
+		}
+		if err := client.MakeBucket(ctx, bucket, minio.MakeBucketOptions{Region: cfg.Region}); err != nil {
+			// Another process may create the bucket between the check and here.
+			switch minio.ToErrorResponse(err).Code {
+			case "BucketAlreadyOwnedByYou", "BucketAlreadyExists":
+				continue
 			}
+			return nil, fmt.Errorf("create bucket %s: %w", bucket, err)
 		}
 	}
 

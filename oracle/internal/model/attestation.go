@@ -57,6 +57,7 @@ const (
 	ErrCodeDependencyUnavailable = "ERR_DEPENDENCY_UNAVAILABLE"
 	ErrCodeInternal              = "ERR_INTERNAL"
 	ErrCodeNotFound              = "ERR_NOT_FOUND"
+	ErrCodeRateLimited           = "ERR_RATE_LIMITED"
 )
 
 type IOTAMetrics struct {

@@ -39,6 +39,8 @@ func main() {
 	pipelineEnabled := audience != "" || allowlist != ""
 
 	maxAgeHours, _ := strconv.Atoi(env("MAX_GRYPE_DB_AGE_HOURS", "48"))
+	rateLimitPerMinute, _ := strconv.Atoi(env("ORACLE_RATE_LIMIT_PER_MINUTE", "600"))
+	rateLimitBurst, _ := strconv.Atoi(env("ORACLE_RATE_LIMIT_BURST", "60"))
 	maxAge := time.Duration(maxAgeHours) * time.Hour
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -158,13 +160,15 @@ func main() {
 	}
 
 	server := api.NewServer(api.Config{
-		AuthorizePipeline: authorizePipeline,
-		S3Store:           s3Store,
-		IPFSSBOM:          ipfsSBOM,
-		Index:             idx,
-		Router:            router,
-		VerdaccioClient:   verdaccioClient,
-		MaxGrypeDBAge:     maxAge,
+		AuthorizePipeline:  authorizePipeline,
+		S3Store:            s3Store,
+		IPFSSBOM:           ipfsSBOM,
+		Index:              idx,
+		Router:             router,
+		VerdaccioClient:    verdaccioClient,
+		MaxGrypeDBAge:      maxAge,
+		RateLimitPerMinute: rateLimitPerMinute,
+		RateLimitBurst:     rateLimitBurst,
 	})
 
 	// Start background on-chain verification listeners for Ethereum networks
