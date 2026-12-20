@@ -72,6 +72,7 @@ func NewSQLiteIndex(dbPath string) (*SQLiteIndex, error) {
 	CREATE INDEX IF NOT EXISTS idx_attestations_lookup ON attestations(network, scan_id);
 
 	CREATE INDEX IF NOT EXISTS idx_attestations_version ON attestations(network, app, version, included_at);
+	CREATE INDEX IF NOT EXISTS idx_attestations_record ON attestations(network, record_id);
 	CREATE TABLE IF NOT EXISTS ethereum_transactions (
 		network TEXT NOT NULL,
 		scan_id TEXT NOT NULL,

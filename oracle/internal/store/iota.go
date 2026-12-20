@@ -70,6 +70,16 @@ type IOTAReceipt struct {
 	RecordBytes    int        `json:"recordBytes"`
 }
 
+// IOTARecordIndexed reports whether a notarization object is already indexed
+// as an included record, so reconciliation can skip reading it again.
+func (s *SQLiteIndex) IOTARecordIndexed(ctx context.Context, network, objectID string) (bool, error) {
+	var indexed bool
+	err := s.db.QueryRowContext(ctx, `
+		SELECT EXISTS(SELECT 1 FROM attestations WHERE network = ? AND record_id = ? AND status = 'included')
+	`, network, objectID).Scan(&indexed)
+	return indexed, err
+}
+
 func (s *SQLiteIndex) SaveIOTAReceipt(ctx context.Context, record AttestationRecord, receipt IOTAReceipt) error {
 	result, err := s.db.ExecContext(ctx, `
 		INSERT INTO attestations (

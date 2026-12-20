@@ -136,7 +136,16 @@ func main() {
 
 	var iotaAdapter *chain.IOTAAdapter
 	if endpoint := os.Getenv("IOTA_SERVICE_URL"); endpoint != "" {
-		iotaCtx, iotaCancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		// The first reconciliation of a new index reads every notarization the
+		// trusted signers own; raise this limit for a signer with a long history.
+		reconcileTimeout := 2 * time.Minute
+		if value := os.Getenv("IOTA_RECONCILE_TIMEOUT"); value != "" {
+			reconcileTimeout, err = time.ParseDuration(value)
+			if err != nil || reconcileTimeout <= 0 {
+				log.Fatalf("invalid IOTA_RECONCILE_TIMEOUT %q", value)
+			}
+		}
+		iotaCtx, iotaCancel := context.WithTimeout(context.Background(), reconcileTimeout)
 		iotaAdapter, err = chain.NewIOTAAdapter(iotaCtx, endpoint, os.Getenv("IOTA_SERVICE_TOKEN"), strings.Split(os.Getenv("IOTA_TRUSTED_SIGNERS"), ","), idx)
 		if err == nil {
 			err = iotaAdapter.Reconcile(iotaCtx)
