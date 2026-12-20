@@ -100,6 +100,25 @@ The verification result stays available if minting fails, and the oracle
 retries pending badge jobs. Connected wallets can view their badges in the
 dashboard.
 
+## Optional Sepolia network in Compose
+
+Set the Sepolia registry and RPC endpoints in the repository root `.env` and
+rebuild the stack. The oracle registers `ethereum-sepolia` next to the
+private network, and the dashboard build receives the registry address and
+RPC URL for its direct registry reads and MetaMask actions.
+
+```sh
+ETHEREUM_SEPOLIA_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
+ETHEREUM_SEPOLIA_BACKUP_RPC_URL=https://sepolia.drpc.org
+ETHEREUM_SEPOLIA_CONTRACT_ADDRESS=0x...
+```
+
+The Compose oracle signs for every Ethereum network with its development
+key from the `oracle-key` volume. Authorize that address on the Sepolia
+registry with the registry administrator, and fund it with Sepolia ETH for
+writes and verification fulfilments. The current deployment is in
+[deployments](deployments.md).
+
 ## Contract tooling
 
 Use Go 1.26 or newer for tests and commands:
